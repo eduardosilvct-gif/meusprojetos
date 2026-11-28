@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hub de Demonstrações — Portfólio Estático</title>
+  <style>
+    :root {
+      --bg: #f4f8fc;
+      --surface: #ffffff;
+      --surface-soft: #eef5fc;
+      --text: #0f2537;
+      --muted: #4b657b;
+      --border: #d5e4f2;
+      --primary: #1d6fd8;
+      --primary-hover: #1558b0;
+      --badge-bg: #e3effd;
+      --badge-text: #1453a3;
+      --notice-bg: #e9f2fe;
+      --notice-border: #9bc2f5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .notice {
+      background-color: var(--notice-bg);
+      border: 1px solid var(--notice-border);
+      border-left: 5px solid var(--primary);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 24px;
+      font-size: 0.94rem;
+    }
+
+    .notice strong {
+      color: var(--badge-text);
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .tag {
+      display: inline-block;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.98rem;
+      max-width: 72ch;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 22px;
+    }
+
+    .search-input {
+      flex: 1 1 240px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: var(--surface);
+    }
+
+    .search-input:focus {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+      border-color: var(--primary);
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .filter-btn.active,
+    .filter-btn:hover {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .card-top {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .pill {
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .card h2 {
+      font-size: 1.15rem;
+      color: var(--text);
+    }
+
+    .card p {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .stack {
+      font-size: 0.82rem;
+      color: var(--badge-text);
+      background: var(--surface-soft);
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-soft);
+      color: var(--badge-text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--badge-bg);
+    }
+
+    .empty-state {
+      display: none;
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px 16px;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.86rem;
+      color: var(--muted);
+      padding-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="notice" role="note">
+      <strong>Aviso de Demonstração:</strong> Todas as páginas ligadas neste portfólio são simulações estáticas com <strong>dados 100% fictícios</strong>. Não existem bases reais de clientes nem disparos automáticos de mensagens.
+    </div>
+
+    <header>
+      <span class="tag">Vitrine de Projetos • Demonstrações</span>
+      <h1>Central de Demonstrações</h1>
+      <p class="subtitle">
+        Ponto único de acesso para visualizar estudos de caso e simulações interativas desenvolvidas com foco em lógica clara, organização de dados e apresentação visual.
+      </p>
+    </header>
+
+    <section class="controls" aria-label="Filtros de projetos">
+      <input
+        id="searchInput"
+        class="search-input"
+        type="search"
+        placeholder="Pesquisar por nome, função ou categoria..."
+        aria-label="Pesquisar projetos"
+      />
+      <div class="filters" role="group" aria-label="Filtrar por categoria">
+        <button class="filter-btn active" data-category="all" type="button">Todos</button>
+        <button class="filter-btn" data-category="retencao" type="button">Retenção e Prazos</button>
+        <button class="filter-btn" data-category="simulacao" type="button">Simulação Web</button>
+        <button class="filter-btn" data-category="em-breve" type="button">Próximos</button>
+      </div>
+    </section>
+
+    <main class="grid" id="projectsGrid">
+      <article class="card" data-category="simulacao" data-title="radar de recompra e inatividade simulador dias sem pedido ciclo alvo">
+        <div class="card-top">
+          <div class="card-meta">
+            <span class="pill">Simulação Web</span>
+            <span>Demo Fictícia</span>
+          </div>
+          <h2>Radar de Recompra e Inatividade</h2>
+          <p>
+            Simulador interativo para acompanhar dias sem pedido frente ao ciclo alvo, testar prévia de mensagem e exportar dados de demonstração.
+          </p>
+          <div class="stack">HTML • CSS • JavaScript (Dados Fictícios)</div>
+        </div>
+        <a class="btn" href="https://lively-phoenix-081fd6.netlify.app/" target="_blank" rel="noopener noreferrer">
+          Abrir Demonstração
+        </a>
+      </article>
+
+      <article class="card" data-category="retencao" data-title="radar de recompra painel prazos status no prazo atrasado">
+        <div class="card-top">
+          <div class="card-meta">
+            <span class="pill">Retenção e Prazos</span>
+            <span>Demo Fictícia</span>
+          </div>
+          <h2>Painel de Ciclos e Status</h2>
+          <p>
+            Visualização alternativa de acompanhamento de prazos e situações de retorno com base de exemplo totalmente simulada.
+          </p>
+          <div class="stack">HTML • CSS • JavaScript (Dados Fictícios)</div>
+        </div>
+        <a class="btn" href="https://cosmic-ganache-d5d376.netlify.app/" target="_blank" rel="noopener noreferrer">
+          Abrir Demonstração
+        </a>
+      </article>
+
+      <article class="card" data-category="em-breve" data-title="novo projeto modelo adicionar demonstracao futura">
+        <div class="card-top">
+          <div class="card-meta">
+            <span class="pill">Próximos</span>
+            <span>Modelo Base</span>
+          </div>
+          <h2>Próxima Demonstração</h2>
+          <p>
+            Espaço reservado para adicionar um novo projeto estático assim que publicares o respetivo link de demonstração com dados fictícios.
+          </p>
+          <div class="stack">Lógica em Python / Web • Exemplo Fictício</div>
+        </div>
+        <button class="btn btn-secondary" type="button" onclick="alert('Substitui este cartão pelo link da tua próxima demonstração quando publicares.')">
+          Espaço Reservado
+        </button>
+      </article>
+    </main>
+
+    <div class="empty-state" id="emptyState">
+      Nenhum projeto encontrado para esse filtro ou pesquisa.
+    </div>
+
+    <footer>
+      Portfólio estático de demonstração • Dados fictícios • Sem automações externas.
+    </footer>
+  </div>
+
+  <script>
+    const searchInput = document.getElementById("searchInput");
+    const filterButtons = document.querySelectorAll(".filter-btn");
+    const cards = document.querySelectorAll(".card");
+    const emptyState = document.getElementById("emptyState");
+
+    let activeCategory = "all";
+
+    function applyFilters() {
+      const query = searchInput.value.trim().toLowerCase();
+      let visibleCount = 0;
+
+      cards.forEach((card) => {
+        const category = card.dataset.category;
+        const searchableText = `${card.textContent} ${card.dataset.title || ""}`.toLowerCase();
+        const matchesCategory = activeCategory === "all" || category === activeCategory;
+        const matchesQuery = !query || searchableText.includes(query);
+
+        if (matchesCategory && matchesQuery) {
+          card.style.display = "flex";
+          visibleCount += 1;
+        } else {
+          card.style.display = "none";
+        }
+      });
+
+      emptyState.style.display = visibleCount === 0 ? "block" : "none";
+    }
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        filterButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeCategory = btn.dataset.category;
+        applyFilters();
+      });
+    });
+
+    searchInput.addEventListener("input", applyFilters);
+  </script>
+</body>
+</html>

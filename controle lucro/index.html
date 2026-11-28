@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<link rel="icon" type="image/png" href="icone.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controle de Lucro</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0a0e14; --card:#101720; --borda:#2a3a4a; --verde:#2ee66b; --vermelho:#ff5c6c; --amarelo:#ffc233; --texto:#d7e3d0; --suave:#6f8499; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--texto); font-family:'JetBrains Mono',monospace; min-height:100vh; padding:20px 14px 60px; }
+  .wrap { max-width:560px; margin:0 auto; }
+  .marca { text-align:center; color:var(--verde); font-size:16px; margin-bottom:6px; }
+  h1 { font-family:'Press Start 2P',monospace; font-size:22px; text-align:center; margin:10px 0; letter-spacing:1px; }
+  .sub { text-align:center; color:var(--suave); font-size:13px; margin-bottom:22px; }
+  .card { background:var(--card); border:2px solid var(--borda); padding:18px; margin-bottom:18px; }
+  .rotulo { color:var(--verde); font-size:14px; margin-bottom:8px; }
+  .grande { font-family:'Press Start 2P',monospace; font-size:28px; margin:8px 0 16px; word-break:break-all; }
+  .tracejado { border-top:1px dashed var(--borda); margin:14px 0; }
+  .duas { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .mini { font-size:11px; color:var(--suave); text-transform:uppercase; }
+  .val { font-size:20px; font-weight:700; margin-top:6px; }
+  .verde { color:var(--verde); } .verm { color:var(--vermelho); } .amar { color:var(--amarelo); }
+  .tipos { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:8px 0 14px; }
+  .tipo { background:transparent; border:2px solid var(--borda); color:var(--texto); padding:12px 6px; font-family:inherit; font-size:13px; cursor:pointer; }
+  .tipo.ativo.entrada { border-color:var(--verde); color:var(--verde); background:rgba(46,230,107,.08); }
+  .tipo.ativo.saida { border-color:var(--vermelho); color:var(--vermelho); background:rgba(255,92,108,.08); }
+  label { display:block; font-size:11px; color:var(--suave); text-transform:uppercase; margin:12px 0 6px; }
+  input { width:100%; background:#0a0e14; border:2px solid var(--borda); color:var(--texto); padding:12px; font-family:inherit; font-size:15px; }
+  input:focus { outline:none; border-color:var(--verde); }
+  .btn { width:100%; margin-top:16px; background:var(--verde); color:#04210f; border:none; padding:14px; font-family:'Press Start 2P',monospace; font-size:12px; cursor:pointer; }
+  .btn.sec { background:transparent; color:var(--suave); border:2px solid var(--borda); font-family:inherit; font-size:13px; margin-top:10px; }
+  .item { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px dashed var(--borda); gap:10px; }
+  .item small { color:var(--suave); display:block; }
+  .x { background:none; border:none; color:var(--suave); cursor:pointer; font-size:16px; }
+  .msg { color:var(--vermelho); font-size:13px; margin-top:10px; min-height:16px; }
+  .oculto { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="marca">&lt;/&gt; seu.controle_</div>
+  <h1>CONTROLE DE LUCRO</h1>
+  <div class="sub">$ salvo na sua conta</div>
+
+  <div id="telaLogin" class="card oculto">
+    <div class="rotulo">&gt; Entrar</div>
+    <label>Email</label><input id="email" type="email" autocomplete="email">
+    <label>Senha</label><input id="senha" type="password" autocomplete="current-password">
+    <button class="btn" onclick="entrar()">ENTRAR</button>
+    <button class="btn sec" onclick="criarConta()">Criar conta</button>
+    <div id="msgLogin" class="msg"></div>
+  </div>
+
+  <div id="telaApp" class="oculto">
+    <div class="card">
+      <div class="rotulo">&gt; Lucro acumulado</div>
+      <div id="lucro" class="grande">R$ 0,00</div>
+      <div class="tracejado"></div>
+      <div class="duas">
+        <div><div class="mini">Entradas</div><div id="entradas" class="val verde">R$ 0,00</div></div>
+        <div><div class="mini">Saídas</div><div id="saidas" class="val verm">R$ 0,00</div></div>
+      </div>
+      <div class="tracejado"></div>
+      <div class="mini">lucro de <span id="mesNome"></span>: <span id="lucroMes" class="amar">R$ 0,00</span></div>
+    </div>
+
+    <div class="card">
+      <div class="rotulo">&gt; NOVO LANÇAMENTO</div>
+      <label>Tipo</label>
+      <div class="tipos">
+        <button id="bEntrada" class="tipo entrada ativo" onclick="setTipo('entrada')">Entrada (+)</button>
+        <button id="bSaida" class="tipo saida" onclick="setTipo('saida')">Saída (-)</button>
+      </div>
+      <label>Valor (R$)</label><input id="valor" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00">
+      <label>Descrição</label><input id="descricao" type="text" placeholder="ex: venda, aluguel...">
+      <label>Data</label><input id="data" type="date">
+      <button class="btn" onclick="salvar()">SALVAR</button>
+      <div id="msgApp" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <div class="rotulo">&gt; Últimos lançamentos</div>
+      <div id="lista"></div>
+    </div>
+
+    <button class="btn sec" onclick="sair()">Sair</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = 'https://uccgfxviysnkicpzezlb.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_d12zbeaO4j7FKK13pdRKbQ_3dJFCQ3-';
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let tipo = 'entrada';
+  const brl = n => Number(n).toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+
+  function setTipo(t) {
+    tipo = t;
+    document.getElementById('bEntrada').classList.toggle('ativo', t === 'entrada');
+    document.getElementById('bSaida').classList.toggle('ativo', t === 'saida');
+  }
+
+  async function iniciar() {
+    document.getElementById('data').value = new Date().toISOString().slice(0,10);
+    const { data } = await db.auth.getSession();
+    mostrar(!!data.session);
+    if (data.session) carregar();
+  }
+
+  function mostrar(logado) {
+    document.getElementById('telaLogin').classList.toggle('oculto', logado);
+    document.getElementById('telaApp').classList.toggle('oculto', !logado);
+  }
+
+  async function entrar() {
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('senha').value;
+    const { error } = await db.auth.signInWithPassword({ email, password });
+    if (error) { document.getElementById('msgLogin').textContent = error.message; return; }
+    mostrar(true); carregar();
+  }
+
+  async function criarConta() {
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('senha').value;
+    const { error } = await db.auth.signUp({ email, password });
+    document.getElementById('msgLogin').textContent = error ? error.message : 'Conta criada. Se pedir, confirme no seu email e depois clique em Entrar.';
+  }
+
+  async function sair() { await db.auth.signOut(); mostrar(false); }
+
+  async function salvar() {
+    const valor = parseFloat(document.getElementById('valor').value);
+    const descricao = document.getElementById('descricao').value;
+    const data = document.getElementById('data').value;
+    const msg = document.getElementById('msgApp');
+    if (!valor || valor <= 0) { msg.textContent = 'Digite um valor maior que zero.'; return; }
+    const { error } = await db.from('lancamentos').insert({ tipo, valor, descricao, data });
+    if (error) { msg.textContent = error.message; return; }
+    msg.textContent = '';
+    document.getElementById('valor').value = '';
+    document.getElementById('descricao').value = '';
+    carregar();
+  }
+
+  async function apagar(id) {
+    if (!confirm('Apagar este lançamento?')) return;
+    await db.from('lancamentos').delete().eq('id', id);
+    carregar();
+  }
+
+  async function carregar() {
+    const { data, error } = await db.from('lancamentos').select('*').order('data', { ascending:false }).order('id', { ascending:false });
+    if (error) { document.getElementById('msgApp').textContent = error.message; return; }
+
+    const hoje = new Date();
+    const mesAtual = hoje.toISOString().slice(0,7);
+    let ent = 0, sai = 0, entMes = 0, saiMes = 0;
+    data.forEach(l => {
+      const v = Number(l.valor);
+      if (l.tipo === 'entrada') { ent += v; if (l.data.startsWith(mesAtual)) entMes += v; }
+      else { sai += v; if (l.data.startsWith(mesAtual)) saiMes += v; }
+    });
+
+    document.getElementById('entradas').textContent = brl(ent);
+    document.getElementById('saidas').textContent = brl(sai);
+    const lucro = document.getElementById('lucro');
+    lucro.textContent = brl(ent - sai);
+    lucro.className = 'grande ' + ((ent - sai) < 0 ? 'verm' : '');
+    document.getElementById('lucroMes').textContent = brl(entMes - saiMes);
+    document.getElementById('mesNome').textContent = hoje.toLocaleDateString('pt-BR', { month:'short', year:'2-digit' }).replace(' de ', '/').replace('.', '');
+
+    document.getElementById('lista').innerHTML = data.slice(0, 30).map(l => `
+      <div class="item">
+        <div>${l.descricao || (l.tipo === 'entrada' ? 'Entrada' : 'Saída')}<small>${l.data.split('-').reverse().join('/')}</small></div>
+        <div class="${l.tipo === 'entrada' ? 'verde' : 'verm'}">${l.tipo === 'entrada' ? '+' : '-'} ${brl(l.valor)}</div>
+        <button class="x" onclick="apagar(${l.id})">✕</button>
+      </div>`).join('') || '<div class="mini">Nenhum lançamento ainda.</div>';
+  }
+
+  iniciar();
+</script>
+</body>
+</html>
