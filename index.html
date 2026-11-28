@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CorreçãoPro - Correção de Provas</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<style>
+  :root { --azul: #12408a; --azul2: #1f5fbf; --azul-claro: #e8f0fc; --amarelo: #ffc61a; --branco: #ffffff; --texto: #1c2a3e; --cinza: #6b7a90; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background: #f1f5fb; color: var(--texto); }
+
+  /* Login */
+  #telaLogin { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--azul) 0%, var(--azul2) 100%); padding: 20px; }
+  .cartaoLogin { background: var(--branco); border-radius: 16px; padding: 36px; width: 100%; max-width: 420px; border-top: 6px solid var(--amarelo); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+  .cartaoLogin h1 { margin: 0 0 4px; color: var(--azul); font-size: 26px; }
+  .cartaoLogin p { margin: 0 0 20px; color: var(--cinza); }
+  .abasLogin { display: flex; margin-bottom: 18px; border-bottom: 2px solid var(--azul-claro); }
+  .abasLogin button { flex: 1; padding: 10px; border: none; background: none; cursor: pointer; font-size: 15px; color: var(--cinza); border-bottom: 3px solid transparent; }
+  .abasLogin button.ativo { color: var(--azul); border-bottom-color: var(--amarelo); font-weight: bold; }
+
+  /* Sistema */
+  #sistema { display: none; min-height: 100vh; }
+  .lateral { position: fixed; top: 0; left: 0; bottom: 0; width: 230px; background: var(--azul); color: #fff; padding: 20px 0; }
+  .logo { padding: 0 22px 20px; font-size: 22px; font-weight: bold; border-bottom: 3px solid var(--amarelo); margin-bottom: 14px; }
+  .logo span { color: var(--amarelo); }
+  .lateral button { display: block; width: 100%; text-align: left; padding: 13px 22px; border: none; background: none; color: #dce7fa; font-size: 15px; cursor: pointer; border-left: 4px solid transparent; }
+  .lateral button:hover { background: rgba(255,255,255,.08); }
+  .lateral button.ativo { background: rgba(255,255,255,.14); color: #fff; border-left-color: var(--amarelo); font-weight: bold; }
+  .lateral .sair { position: absolute; bottom: 20px; left: 0; right: 0; }
+  .conteudo { margin-left: 230px; padding: 28px 32px; }
+  .topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+  .topo h2 { margin: 0; color: var(--azul); font-size: 26px; }
+  .usuario { background: var(--branco); padding: 8px 16px; border-radius: 20px; border: 2px solid var(--amarelo); font-size: 14px; }
+
+  section { display: none; }
+  section.ativa { display: block; }
+  .cartao { background: var(--branco); border-radius: 12px; padding: 22px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(18,64,138,.08); border-top: 4px solid var(--amarelo); }
+  .cartao h3 { margin: 0 0 14px; color: var(--azul); }
+  .resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .numero { background: var(--branco); border-radius: 12px; padding: 18px; border-left: 6px solid var(--amarelo); box-shadow: 0 2px 8px rgba(18,64,138,.08); }
+  .numero b { display: block; font-size: 30px; color: var(--azul); }
+  .numero small { color: var(--cinza); }
+
+  label { display: block; margin: 12px 0 5px; font-weight: 600; font-size: 13px; color: var(--azul); }
+  input, select { padding: 10px 12px; border: 2px solid #d3dded; border-radius: 8px; font-size: 15px; width: 100%; background: #fff; }
+  input:focus, select:focus { outline: none; border-color: var(--azul2); }
+  .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+  .btn { margin-top: 14px; padding: 11px 20px; border: none; border-radius: 8px; background: var(--azul); color: #fff; cursor: pointer; font-size: 15px; font-weight: 600; margin-right: 8px; }
+  .btn:hover { background: var(--azul2); }
+  .btn.amarelo { background: var(--amarelo); color: #1c2a3e; }
+  .btn.amarelo:hover { background: #ffd24d; }
+  .btn.claro { background: var(--azul-claro); color: var(--azul); }
+  .btn.vermelho { background: #c0392b; }
+  .btn.pequeno { padding: 6px 12px; font-size: 13px; margin: 0; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th { background: var(--azul); color: #fff; text-align: left; padding: 11px; font-size: 14px; }
+  td { padding: 10px 11px; border-bottom: 1px solid #e3eaf5; font-size: 14px; }
+  tr:nth-child(even) td { background: #f7faff; }
+  .etiqueta { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+  .etiqueta.ok { background: #dff5e6; color: #1e7a3c; }
+  .etiqueta.pendente { background: #fff2cc; color: #8a6400; }
+  .aviso { background: #fff8e1; border-left: 5px solid var(--amarelo); padding: 12px 14px; border-radius: 6px; margin: 12px 0; font-size: 14px; }
+  .gabarito { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-top: 12px; }
+  .gabarito .q { background: var(--azul-claro); border-radius: 8px; padding: 8px; text-align: center; font-weight: bold; color: var(--azul); }
+  .gabarito .q select { margin-top: 4px; padding: 5px; }
+  .barra { background: #e3eaf5; border-radius: 10px; height: 14px; overflow: hidden; }
+  .barra div { background: var(--amarelo); height: 100%; }
+  .busca { max-width: 320px; }
+  .credito { margin-top: 22px; text-align: center; font-size: 12px; color: var(--cinza); border-top: 2px solid var(--amarelo); padding-top: 12px; }
+  .creditoLateral { position: absolute; bottom: 70px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--amarelo); line-height: 1.4; }
+</style>
+</head>
+<body>
+
+<!-- Tela de login e cadastro -->
+<div id="telaLogin">
+  <div class="cartaoLogin">
+    <h1>Correção<span style="color:#e0a800">Pro</span></h1>
+    <p>Correção automática de provas</p>
+    <div class="abasLogin">
+      <button id="abaEntrar" class="ativo" onclick="trocarLogin('entrar')">Entrar</button>
+      <button id="abaCadastrar" onclick="trocarLogin('cadastrar')">Cadastrar</button>
+    </div>
+    <div id="formEntrar">
+      <label>E-mail</label><input id="loginEmail" type="email" placeholder="seu@email.com">
+      <label>Senha</label><input id="loginSenha" type="password" placeholder="Sua senha">
+      <button class="btn amarelo" style="width:100%" onclick="entrar()">Entrar</button>
+    </div>
+    <div id="formCadastrar" style="display:none">
+      <label>Nome completo</label><input id="cadNome" placeholder="Seu nome">
+      <label>Cargo</label><input id="cadCargo" placeholder="Ex: Coordenadora">
+      <label>E-mail</label><input id="cadEmail" type="email" placeholder="seu@email.com">
+      <label>Senha</label><input id="cadSenha" type="password" placeholder="Crie uma senha">
+      <button class="btn amarelo" style="width:100%" onclick="cadastrar()">Criar conta</button>
+    </div>
+    <div class="credito">Desenvolvido por edudev.oficial</div>
+  </div>
+</div>
+
+<!-- Sistema -->
+<div id="sistema">
+  <aside class="lateral">
+    <div class="logo">Correção<span>Pro</span></div>
+    <button data-aba="painel" class="ativo">Início</button>
+    <button data-aba="alunos">Alunos</button>
+    <button data-aba="provas">Provas</button>
+    <button data-aba="correcao">Correção</button>
+    <button data-aba="resultados">Resultados</button>
+    <button data-aba="pdf">Gerar PDF</button>
+    <button class="sair" onclick="sair()">Sair</button>
+    <div class="creditoLateral">Desenvolvido por<br>edudev.oficial</div>
+  </aside>
+
+  <div class="conteudo">
+    <div class="topo"><h2 id="tituloAba">Início</h2><div class="usuario" id="nomeUsuario"></div></div>
+
+    <section id="painel" class="ativa">
+      <div class="resumo">
+        <div class="numero"><b id="nAlunos">0</b><small>Alunos cadastrados</small></div>
+        <div class="numero"><b id="nTurmas">0</b><small>Turmas</small></div>
+        <div class="numero"><b id="nProvas">0</b><small>Provas</small></div>
+        <div class="numero"><b id="nCorrigidas">0</b><small>Correções feitas</small></div>
+      </div>
+      <div class="cartao"><h3>Como começar</h3>
+        <p>1. Cadastre ou importe os alunos. 2. Crie a prova e o gabarito. 3. Corrija na aba Correção. 4. Veja os resultados e exporte para Excel ou PDF.</p>
+      </div>
+    </section>
+
+    <section id="alunos">
+      <div class="cartao"><h3>Cadastrar aluno</h3>
+        <div class="grade">
+          <div><label>Série</label><input id="novaSerie" placeholder="Ex: 6º ano"></div>
+          <div><label>Turma</label><input id="novaTurma" placeholder="Ex: A"></div>
+          <div><label>Matrícula (opcional)</label><input id="novaMatricula" placeholder="Número"></div>
+          <div><label>Nome do aluno</label><input id="novoNome" placeholder="Nome completo"></div>
+        </div>
+        <button class="btn amarelo" onclick="adicionarAluno()">Adicionar aluno</button>
+      </div>
+      <div class="cartao"><h3>Importar planilha Excel</h3>
+        <div class="aviso">A planilha precisa ter as colunas: Série, Turma, Nome e, se quiser, Matrícula.</div>
+        <input type="file" id="arqAlunos" accept=".xlsx,.xls,.csv" onchange="importarAlunos(this)">
+        <button class="btn claro" onclick="baixarModelo()">Baixar planilha modelo</button>
+      </div>
+      <div class="cartao"><h3>Lista de alunos</h3>
+        <div class="grade">
+          <div><label>Filtrar por série</label><select id="filtroSerie" onchange="mostrarAlunos()"></select></div>
+          <div><label>Buscar nome</label><input id="buscaNome" class="busca" placeholder="Digite o nome" oninput="mostrarAlunos()"></div>
+        </div>
+        <div id="listaAlunos"></div>
+      </div>
+    </section>
+
+    <section id="provas">
+      <div class="cartao"><h3>Nova prova</h3>
+        <div class="grade">
+          <div><label>Nome da prova</label><input id="provaNome" placeholder="Ex: Matemática - 1º bimestre"></div>
+          <div><label>Disciplina</label><input id="provaDisciplina" placeholder="Ex: Matemática"></div>
+          <div><label>Número de questões</label><input id="provaQtd" type="number" min="1" max="100" value="10"></div>
+          <div><label>Alternativas por questão</label><select id="provaAlt"><option value="4">4 (A a D)</option><option value="5" selected>5 (A a E)</option></select></div>
+          <div><label>Valor total (nota máxima)</label><input id="provaValor" type="number" min="1" value="10"></div>
+        </div>
+        <button class="btn amarelo" onclick="montarGabarito()">Montar gabarito</button>
+        <div id="areaGabarito"></div>
+      </div>
+      <div class="cartao"><h3>Provas cadastradas</h3><div id="listaProvas"></div></div>
+    </section>
+
+    <section id="correcao">
+      <div class="cartao"><h3>Corrigir prova</h3>
+        <div class="grade">
+          <div><label>Prova</label><select id="corProva" onchange="atualizarCorrecao()"></select></div>
+          <div><label>Série</label><select id="corSerie" onchange="atualizarCorrecao()"></select></div>
+          <div><label>Turma</label><select id="corTurma" onchange="atualizarCorrecao()"></select></div>
+        </div>
+        <div id="areaCorrecao"></div>
+      </div>
+    </section>
+
+    <section id="resultados">
+      <div class="cartao"><h3>Resultados da turma</h3>
+        <div class="grade">
+          <div><label>Prova</label><select id="resProva" onchange="mostrarResultados()"></select></div>
+          <div><label>Série</label><select id="resSerie" onchange="mostrarResultados()"></select></div>
+          <div><label>Turma</label><select id="resTurma" onchange="mostrarResultados()"></select></div>
+        </div>
+        <button class="btn amarelo" onclick="exportarExcel()">Exportar para Excel</button>
+        <button class="btn" onclick="gerarPDFResultados()">Gerar PDF dos resultados</button>
+        <div id="areaResultados"></div>
+      </div>
+    </section>
+
+    <section id="pdf">
+      <div class="cartao"><h3>Gerar folha de gabarito em PDF</h3>
+        <div class="aviso">Gera uma folha de respostas com o nome do aluno e bolinhas para marcar, pronta para imprimir.</div>
+        <div class="grade">
+          <div><label>Prova</label><select id="pdfProva"></select></div>
+          <div><label>Série</label><select id="pdfSerie" onchange="atualizarPdfTurma()"></select></div>
+          <div><label>Turma</label><select id="pdfTurma"></select></div>
+        </div>
+        <button class="btn amarelo" onclick="gerarFolhasPDF()">Gerar folhas da turma</button>
+        <button class="btn claro" onclick="gerarFolhaEmBranco()">Folha em branco</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Sistema -->
+<div id="sistema">
+  <aside class="lateral">
+    <div class="logo">Correção<span>Pro</span></div>
+    <button data-aba="painel" class="ativo">Início</button>
+    <button data-aba="alunos">Alunos</button>
+    <button data-aba="provas">Provas</button>
+    <button data-aba="correcao">Correção</button>
+    <button data-aba="resultados">Resultados</button>
+    <button data-aba="pdf">Gerar PDF</button>
+    <button class="sair" onclick="sair()">Sair</button>
+  </aside>
+
+  <div class="conteudo">
+    <div class="topo"><h2 id="tituloAba">Início</h2><div class="usuario" id="nomeUsuario"></div></div>
+
+    <section id="painel" class="ativa">
+      <div class="resumo">
+        <div class="numero"><b id="nAlunos">0</b><small>Alunos cadastrados</small></div>
+        <div class="numero"><b id="nTurmas">0</b><small>Turmas</small></div>
+        <div class="numero"><b id="nProvas">0</b><small>Provas</small></div>
+        <div class="numero"><b id="nCorrigidas">0</b><small>Correções feitas</small></div>
+      </div>
+      <div class="cartao"><h3>Como começar</h3>
+        <p>1. Cadastre ou importe os alunos. 2. Crie a prova e o gabarito. 3. Corrija na aba Correção. 4. Veja os resultados e exporte para Excel ou PDF.</p>
+      </div>
+    </section>
+
+    <section id="alunos">
+      <div class="cartao"><h3>Cadastrar aluno</h3>
+        <div class="grade">
+          <div><label>Série</label><input id="novaSerie" placeholder="Ex: 6º ano"></div>
+          <div><label>Turma</label><input id="novaTurma" placeholder="Ex: A"></div>
+          <div><label>Matrícula (opcional)</label><input id="novaMatricula" placeholder="Número"></div>
+          <div><label>Nome do aluno</label><input id="novoNome" placeholder="Nome completo"></div>
+        </div>
+        <button class="btn amarelo" onclick="adicionarAluno()">Adicionar aluno</button>
+      </div>
+      <div class="cartao"><h3>Importar planilha Excel</h3>
+        <div class="aviso">A planilha precisa ter as colunas: Série, Turma, Nome e, se quiser, Matrícula.</div>
+        <input type="file" id="arqAlunos" accept=".xlsx,.xls,.csv" onchange="importarAlunos(this)">
+        <button class="btn claro" onclick="baixarModelo()">Baixar planilha modelo</button>
+      </div>
+      <div class="cartao"><h3>Lista de alunos</h3>
+        <div class="grade">
+          <div><label>Filtrar por série</label><select id="filtroSerie" onchange="mostrarAlunos()"></select></div>
+          <div><label>Buscar nome</label><input id="buscaNome" class="busca" placeholder="Digite o nome" oninput="mostrarAlunos()"></div>
+        </div>
+        <div id="listaAlunos"></div>
+      </div>
+    </section>
+
+    <section id="provas">
+      <div class="cartao"><h3>Nova prova</h3>
+        <div class="grade">
+          <div><label>Nome da prova</label><input id="provaNome" placeholder="Ex: Matemática - 1º bimestre"></div>
+          <div><label>Disciplina</label><input id="provaDisciplina" placeholder="Ex: Matemática"></div>
+          <div><label>Número de questões</label><input id="provaQtd" type="number" min="1" max="100" value="10"></div>
+          <div><label>Alternativas por questão</label><select id="provaAlt"><option value="4">4 (A a D)</option><option value="5" selected>5 (A a E)</option></select></div>
+          <div><label>Valor total (nota máxima)</label><input id="provaValor" type="number" min="1" value="10"></div>
+        </div>
+        <button class="btn amarelo" onclick="montarGabarito()">Montar gabarito</button>
+        <div id="areaGabarito"></div>
+      </div>
+      <div class="cartao"><h3>Provas cadastradas</h3><div id="listaProvas"></div></div>
+    </section>
+
+    <section id="correcao">
+      <div class="cartao"><h3>Corrigir prova</h3>
+        <div class="grade">
+          <div><label>Prova</label><select id="corProva" onchange="atualizarCorrecao()"></select></div>
+          <div><label>Série</label><select id="corSerie" onchange="atualizarCorrecao()"></select></div>
+          <div><label>Turma</label><select id="corTurma" onchange="atualizarCorrecao()"></select></div>
+        </div>
+        <div id="areaCorrecao"></div>
+      </div>
+    </section>
+
+    <section id="resultados">
+      <div class="cartao"><h3>Resultados da turma</h3>
+        <div class="grade">
+          <div><label>Prova</label><select id="resProva" onchange="mostrarResultados()"></select></div>
+          <div><label>Série</label><select id="resSerie" onchange="mostrarResultados()"></select></div>
+          <div><label>Turma</label><select id="resTurma" onchange="mostrarResultados()"></select></div>
+        </div>
+        <button class="btn amarelo" onclick="exportarExcel()">Exportar para Excel</button>
+        <button class="btn" onclick="gerarPDFResultados()">Gerar PDF dos resultados</button>
+        <div id="areaResultados"></div>
+      </div>
+    </section>
+
+    <section id="pdf">
+      <div class="cartao"><h3>Gerar folha de gabarito em PDF</h3>
+        <div class="aviso">Gera uma folha de respostas com o nome do aluno e bolinhas para marcar, pronta para imprimir.</div>
+        <div class="grade">
+          <div><label>Prova</label><select id="pdfProva"></select></div>
+          <div><label>Série</label><select id="pdfSerie" onchange="atualizarPdfTurma()"></select></div>
+          <div><label>Turma</label><select id="pdfTurma"></select></div>
+        </div>
+        <button class="btn amarelo" onclick="gerarFolhasPDF()">Gerar folhas da turma</button>
+        <button class="btn claro" onclick="gerarFolhaEmBranco()">Folha em branco</button>
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+// ---------- Dados salvos no navegador ----------
+let db = JSON.parse(localStorage.getItem('correcaoProDB') || '{"usuarios":[],"alunos":[],"provas":[],"respostas":{}}');
+let usuarioAtual = null;
+const LETRAS = ['A','B','C','D','E'];
+function salvar() { localStorage.setItem('correcaoProDB', JSON.stringify(db)); }
+
+// ---------- Login e cadastro ----------
+function trocarLogin(qual) {
+  document.getElementById('formEntrar').style.display = qual === 'entrar' ? 'block' : 'none';
+  document.getElementById('formCadastrar').style.display = qual === 'cadastrar' ? 'block' : 'none';
+  document.getElementById('abaEntrar').classList.toggle('ativo', qual === 'entrar');
+  document.getElementById('abaCadastrar').classList.toggle('ativo', qual === 'cadastrar');
+}
+
+function cadastrar() {
+  const nome = document.getElementById('cadNome').value.trim();
+  const cargo = document.getElementById('cadCargo').value.trim();
+  const email = document.getElementById('cadEmail').value.trim().toLowerCase();
+  const senha = document.getElementById('cadSenha').value;
+  if (!nome || !email || senha.length < 4) { alert('Preencha nome, e-mail e uma senha com pelo menos 4 caracteres.'); return; }
+  if (db.usuarios.find(function(u){ return u.email === email; })) { alert('Esse e-mail já está cadastrado.'); return; }
+  db.usuarios.push({ nome: nome, cargo: cargo, email: email, senha: senha });
+  salvar();
+  alert('Conta criada! Agora é só entrar.');
+  trocarLogin('entrar');
+  document.getElementById('loginEmail').value = email;
+}
+
+function entrar() {
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const senha = document.getElementById('loginSenha').value;
+  const u = db.usuarios.find(function(x){ return x.email === email && x.senha === senha; });
+  if (!u) { alert('E-mail ou senha incorretos.'); return; }
+  usuarioAtual = u;
+  sessionStorage.setItem('correcaoProUser', email);
+  abrirSistema();
+}
+
+function abrirSistema() {
+  document.getElementById('telaLogin').style.display = 'none';
+  document.getElementById('sistema').style.display = 'block';
+  document.getElementById('nomeUsuario').textContent = usuarioAtual.nome + (usuarioAtual.cargo ? ' - ' + usuarioAtual.cargo : '');
+  atualizarTudo();
+}
+
+function sair() {
+  sessionStorage.removeItem('correcaoProUser');
+  location.reload();
+}
+
+// ---------- Menu lateral ----------
+document.querySelectorAll('.lateral button[data-aba]').forEach(function(b) {
+  b.onclick = function() {
+    document.querySelectorAll('.lateral button[data-aba]').forEach(function(x){ x.classList.remove('ativo'); });
+    document.querySelectorAll('section').forEach(function(s){ s.classList.remove('ativa'); });
+    b.classList.add('ativo');
+    document.getElementById(b.dataset.aba).classList.add('ativa');
+    document.getElementById('tituloAba').textContent = b.textContent;
+    atualizarTudo();
+  };
+});
+
+// ---------- Alunos ----------
+function adicionarAluno() {
+  const serie = document.getElementById('novaSerie').value.trim();
+  const turma = document.getElementById('novaTurma').value.trim();
+  const nome = document.getElementById('novoNome').value.trim();
+  const matricula = document.getElementById('novaMatricula').value.trim();
+  if (!serie || !turma || !nome) { alert('Preencha série, turma e nome.'); return; }
+  db.alunos.push({ id: String(Date.now() + Math.random()), serie: serie, turma: turma, nome: nome, matricula: matricula });
+  salvar();
+  document.getElementById('novoNome').value = '';
+  document.getElementById('novaMatricula').value = '';
+  atualizarTudo();
+}
+
+function importarAlunos(input) {
+  const arquivo = input.files[0];
+  if (!arquivo) return;
+  const leitor = new FileReader();
+  leitor.onload = function(e) {
+    const wb = XLSX.read(e.target.result, { type: 'array' });
+    const linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+    let total = 0;
+    linhas.forEach(function(l) {
+      const serie = l['Série'] || l['Serie'];
+      const turma = l['Turma'];
+      const nome = l['Nome'];
+      const mat = l['Matrícula'] || l['Matricula'] || '';
+      if (serie && turma && nome) {
+        db.alunos.push({ id: String(Date.now() + Math.random()), serie: String(serie), turma: String(turma), nome: String(nome), matricula: String(mat) });
+        total++;
+      }
+    });
+    salvar();
+    atualizarTudo();
+    alert(total + ' alunos importados.');
+    input.value = '';
+  };
+  leitor.readAsArrayBuffer(arquivo);
+}
+
+function baixarModelo() {
+  const ws = XLSX.utils.aoa_to_sheet([['Série','Turma','Matrícula','Nome'], ['6º ano','A','1001','Maria Silva'], ['6º ano','A','1002','João Souza']]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Alunos');
+  XLSX.writeFile(wb, 'modelo-alunos.xlsx');
+}
+
+function removerAluno(id) {
+  if (!confirm('Remover este aluno?')) return;
+  db.alunos = db.alunos.filter(function(a){ return a.id !== id; });
+  salvar();
+  atualizarTudo();
+}
+
+function unicos(lista) {
+  return lista.filter(function(v, i) { return lista.indexOf(v) === i; }).sort();
+}
+
+function mostrarAlunos() {
+  const series = unicos(db.alunos.map(function(a){ return a.serie; }));
+  const filtroEl = document.getElementById('filtroSerie');
+  const atual = filtroEl.value;
+  filtroEl.innerHTML = '<option value="">Todas as séries</option>' + series.map(function(s){ return '<option>' + s + '</option>'; }).join('');
+  filtroEl.value = atual;
+  const busca = document.getElementById('buscaNome').value.toLowerCase();
+  const lista = db.alunos.filter(function(a) {
+    return (!filtroEl.value || a.serie === filtroEl.value) && a.nome.toLowerCase().indexOf(busca) >= 0;
+  }).sort(function(a, b){ return (a.serie + a.turma + a.nome).localeCompare(b.serie + b.turma + b.nome); });
+  let html = '<table><tr><th>Série</th><th>Turma</th><th>Matrícula</th><th>Nome</th><th></th></tr>';
+  lista.forEach(function(a) {
+    html += '<tr><td>' + a.serie + '</td><td>' + a.turma + '</td><td>' + (a.matricula || '-') + '</td><td>' + a.nome +
+      '</td><td><button class="btn vermelho pequeno" onclick="removerAluno(\'' + a.id + '\')">Remover</button></td></tr>';
+  });
+  html += '</table>';
+  document.getElementById('listaAlunos').innerHTML = lista.length ? html : '<p>Nenhum aluno encontrado.</p>';
+}
+
+// ---------- Provas e gabarito ----------
+function montarGabarito() {
+  const qtd = parseInt(document.getElementById('provaQtd').value);
+  const alt = parseInt(document.getElementById('provaAlt').value);
+  if (!document.getElementById('provaNome').value.trim() || !qtd) { alert('Informe o nome e o número de questões.'); return; }
+  let html = '<h3 style="margin-top:18px">Marque a resposta certa de cada questão</h3><div class="gabarito">';
+  for (let i = 1; i <= qtd; i++) {
+    html += '<div class="q">' + i + '<select id="g' + i + '">';
+    LETRAS.slice(0, alt).forEach(function(l){ html += '<option>' + l + '</option>'; });
+    html += '</select></div>';
+  }
+  html += '</div><button class="btn amarelo" onclick="salvarProva(' + qtd + ',' + alt + ')">Salvar prova</button>';
+  document.getElementById('areaGabarito').innerHTML = html;
+}
+
+function salvarProva(qtd, alt) {
+  const gabarito = [];
+  for (let i = 1; i <= qtd; i++) gabarito.push(document.getElementById('g' + i).value);
+  db.provas.push({
+    id: String(Date.now()),
+    nome: document.getElementById('provaNome').value.trim(),
+    disciplina: document.getElementById('provaDisciplina').value.trim(),
+    valor: parseFloat(document.getElementById('provaValor').value) || 10,
+    alternativas: alt,
+    gabarito: gabarito
+  });
+  salvar();
+  document.getElementById('areaGabarito').innerHTML = '';
+  document.getElementById('provaNome').value = '';
+  atualizarTudo();
+}
+
+function removerProva(id) {
+  if (!confirm('Remover esta prova e suas correções?')) return;
+  db.provas = db.provas.filter(function(p){ return p.id !== id; });
+  salvar();
+  atualizarTudo();
+}
+
+function mostrarProvas() {
+  let html = '<table><tr><th>Prova</th><th>Disciplina</th><th>Questões</th><th>Valor</th><th></th></tr>';
+  db.provas.forEach(function(p) {
+    html += '<tr><td>' + p.nome + '</td><td>' + (p.disciplina || '-') + '</td><td>' + p.gabarito.length + '</td><td>' + p.valor +
+      '</td><td><button class="btn vermelho pequeno" onclick="removerProva(\'' + p.id + '\')">Remover</button></td></tr>';
+  });
+  html += '</table>';
+  document.getElementById('listaProvas').innerHTML = db.provas.length ? html : '<p>Nenhuma prova cadastrada ainda.</p>';
+}
+</script>
+<script>
+// ---------- Seletores ----------
+function preencher(id, opcoes, valores) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const atual = el.value;
+  el.innerHTML = '';
+  opcoes.forEach(function(texto, i) {
+    const o = document.createElement('option');
+    o.textContent = texto;
+    o.value = valores ? valores[i] : texto;
+    el.appendChild(o);
+  });
+  if (atual) el.value = atual;
+}
+
+function turmasDaSerie(serie) {
+  return unicos(db.alunos.filter(function(a){ return a.serie === serie; }).map(function(a){ return a.turma; }));
+}
+
+function alunosDaTurma(serie, turma) {
+  return db.alunos.filter(function(a){ return a.serie === serie && a.turma === turma; })
+    .sort(function(a, b){ return a.nome.localeCompare(b.nome); });
+}
+
+function chaveResposta(provaId, alunoId) { return provaId + '|' + alunoId; }
+
+function atualizarSeletores() {
+  const nomes = db.provas.map(function(p){ return p.nome; });
+  const ids = db.provas.map(function(p){ return p.id; });
+  const series = unicos(db.alunos.map(function(a){ return a.serie; }));
+  ['corProva', 'resProva', 'pdfProva'].forEach(function(id){ preencher(id, nomes, ids); });
+  ['corSerie', 'resSerie', 'pdfSerie'].forEach(function(id){ preencher(id, series); });
+  preencher('corTurma', turmasDaSerie(document.getElementById('corSerie').value));
+  preencher('resTurma', turmasDaSerie(document.getElementById('resSerie').value));
+  preencher('pdfTurma', turmasDaSerie(document.getElementById('pdfSerie').value));
+}
+
+function atualizarPdfTurma() {
+  preencher('pdfTurma', turmasDaSerie(document.getElementById('pdfSerie').value));
+}
+
+// ---------- Início (painel) ----------
+function atualizarPainel() {
+  document.getElementById('nAlunos').textContent = db.alunos.length;
+  document.getElementById('nTurmas').textContent = unicos(db.alunos.map(function(a){ return a.serie + '|' + a.turma; })).length;
+  document.getElementById('nProvas').textContent = db.provas.length;
+  document.getElementById('nCorrigidas').textContent = Object.keys(db.respostas).length;
+}
+
+// ---------- Correção ----------
+function atualizarCorrecao() {
+  const provaId = document.getElementById('corProva').value;
+  const serie = document.getElementById('corSerie').value;
+  preencher('corTurma', turmasDaSerie(serie));
+  const turma = document.getElementById('corTurma').value;
+  const prova = db.provas.find(function(p){ return p.id === provaId; });
+  const area = document.getElementById('areaCorrecao');
+  if (!prova || !serie || !turma) {
+    area.innerHTML = '<div class="aviso">Cadastre alunos e uma prova para começar.</div>';
+    return;
+  }
+  const alunos = alunosDaTurma(serie, turma);
+  let html = '<div class="aviso">Escolha o aluno e marque as respostas da folha dele. A leitura automática do PDF escaneado entra na próxima versão.</div>';
+  html += '<table><tr><th>Aluno</th><th>Situação</th><th>Nota</th><th></th></tr>';
+  alunos.forEach(function(a) {
+    const resp = db.respostas[chaveResposta(provaId, a.id)];
+    const r = resp ? calcular(prova, resp) : null;
+    html += '<tr><td>' + a.nome + '</td><td>' +
+      (resp ? '<span class="etiqueta ok">Corrigida</span>' : '<span class="etiqueta pendente">Pendente</span>') +
+      '</td><td>' + (r ? r.nota : '-') + '</td><td><button class="btn amarelo pequeno" onclick="abrirFolha(\'' + a.id + '\')">' +
+      (resp ? 'Rever' : 'Corrigir') + '</button></td></tr>';
+  });
+  html += '</table><div id="folha"></div>';
+  area.innerHTML = html;
+}
+
+function abrirFolha(alunoId) {
+  const provaId = document.getElementById('corProva').value;
+  const prova = db.provas.find(function(p){ return p.id === provaId; });
+  const aluno = db.alunos.find(function(a){ return a.id === alunoId; });
+  const salvas = db.respostas[chaveResposta(provaId, alunoId)] || [];
+  const letras = LETRAS.slice(0, prova.alternativas || 5);
+  let html = '<div class="cartao" style="margin-top:20px"><h3>Folha de ' + aluno.nome + '</h3><div class="gabarito">';
+  for (let i = 0; i < prova.gabarito.length; i++) {
+    html += '<div class="q">' + (i + 1) + '<select id="r' + i + '"><option value="">-</option>';
+    letras.forEach(function(l) { html += '<option' + (salvas[i] === l ? ' selected' : '') + '>' + l + '</option>'; });
+    html += '</select></div>';
+  }
+  html += '</div><button class="btn amarelo" onclick="corrigirAluno(\'' + alunoId + '\')">Corrigir e salvar</button></div>';
+  document.getElementById('folha').innerHTML = html;
+  document.getElementById('folha').scrollIntoView({ behavior: 'smooth' });
+}
+
+function calcular(prova, respostas) {
+  let acertos = 0;
+  prova.gabarito.forEach(function(g, i) { if (respostas[i] === g) acertos++; });
+  const nota = prova.gabarito.length ? (acertos / prova.gabarito.length) * prova.valor : 0;
+  return { acertos: acertos, nota: Math.round(nota * 100) / 100 };
+}
+
+function corrigirAluno(alunoId) {
+  const provaId = document.getElementById('corProva').value;
+  const prova = db.provas.find(function(p){ return p.id === provaId; });
+  const respostas = [];
+  for (let i = 0; i < prova.gabarito.length; i++) respostas.push(document.getElementById('r' + i).value);
+  db.respostas[chaveResposta(provaId, alunoId)] = respostas;
+  salvar();
+  const r = calcular(prova, respostas);
+  atualizarPainel();
+  atualizarCorrecao();
+  alert('Acertos: ' + r.acertos + ' de ' + prova.gabarito.length + '. Nota: ' + r.nota);
+}
+
+// ---------- Resultados ----------
+function dadosResultado() {
+  const provaId = document.getElementById('resProva').value;
+  const serie = document.getElementById('resSerie').value;
+  preencher('resTurma', turmasDaSerie(serie));
+  const turma = document.getElementById('resTurma').value;
+  const prova = db.provas.find(function(p){ return p.id === provaId; });
+  if (!prova) return { prova: null, linhas: [] };
+  const linhas = alunosDaTurma(serie, turma).map(function(a) {
+    const resp = db.respostas[chaveResposta(provaId, a.id)];
+    if (!resp) return { Nome: a.nome, Acertos: '', Nota: '', Situacao: 'Sem correção' };
+    const r = calcular(prova, resp);
+    return { Nome: a.nome, Acertos: r.acertos, Nota: r.nota, Situacao: 'Corrigida' };
+  });
+  return { prova: prova, linhas: linhas, serie: serie, turma: turma };
+}
+
+function mostrarResultados() {
+  const d = dadosResultado();
+  if (!d.linhas.length) { document.getElementById('areaResultados').innerHTML = '<p>Sem dados para mostrar.</p>'; return; }
+  const corrigidas = d.linhas.filter(function(l){ return l.Nota !== ''; });
+  const media = corrigidas.length ? (corrigidas.reduce(function(s, l){ return s + l.Nota; }, 0) / corrigidas.length) : 0;
+  let html = '<div class="resumo" style="margin-top:16px">' +
+    '<div class="numero"><b>' + corrigidas.length + '/' + d.linhas.length + '</b><small>Provas corrigidas</small></div>' +
+    '<div class="numero"><b>' + (Math.round(media * 100) / 100) + '</b><small>Média da turma</small></div></div>';
+  html += '<table><tr><th>Aluno</th><th>Acertos</th><th>Nota</th><th>Desempenho</th></tr>';
+  d.linhas.forEach(function(l) {
+    const pct = l.Nota === '' ? 0 : Math.min(100, (l.Nota / d.prova.valor) * 100);
+    html += '<tr><td>' + l.Nome + '</td><td>' + l.Acertos + '</td><td>' + l.Nota + '</td><td style="width:30%"><div class="barra"><div style="width:' + pct + '%"></div></div></td></tr>';
+  });
+  html += '</table>';
+  document.getElementById('areaResultados').innerHTML = html;
+}
+
+function exportarExcel() {
+  const d = dadosResultado();
+  if (!d.linhas.length) { alert('Não há resultados para exportar.'); return; }
+  const ws = XLSX.utils.json_to_sheet(d.linhas);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Resultados');
+  XLSX.writeFile(wb, d.prova.nome + ' - ' + d.serie + ' ' + d.turma + '.xlsx');
+}
+
+// ---------- PDF ----------
+function gerarPDFResultados() {
+  const d = dadosResultado();
+  if (!d.linhas.length) { alert('Não há resultados para gerar.'); return; }
+  const doc = new window.jspdf.jsPDF();
+  doc.setFillColor(18, 64, 138); doc.rect(0, 0, 210, 28, 'F');
+  doc.setFillColor(255, 198, 26); doc.rect(0, 28, 210, 3, 'F');
+  doc.setTextColor(255, 255, 255); doc.setFontSize(18);
+  doc.text('Resultados - ' + d.prova.nome, 14, 18);
+  doc.setTextColor(28, 42, 62); doc.setFontSize(12);
+  doc.text(d.serie + ' - Turma ' + d.turma, 14, 42);
+  let y = 54;
+  doc.setFont(undefined, 'bold');
+  doc.text('Aluno', 14, y); doc.text('Acertos', 120, y); doc.text('Nota', 160, y);
+  doc.setFont(undefined, 'normal');
+  d.linhas.forEach(function(l) {
+    y += 8;
+    if (y > 280) { doc.addPage(); y = 20; }
+    doc.text(String(l.Nome), 14, y); doc.text(String(l.Acertos), 120, y); doc.text(String(l.Nota), 160, y);
+  });
+  doc.save('resultados-' + d.serie + '-' + d.turma + '.pdf');
+}
+
+function desenharFolha(doc, prova, aluno) {
+  doc.setFillColor(18, 64, 138); doc.rect(0, 0, 210, 26, 'F');
+  doc.setFillColor(255, 198, 26); doc.rect(0, 26, 210, 3, 'F');
+  doc.setTextColor(255, 255, 255); doc.setFontSize(16);
+  doc.text('Folha de Respostas - ' + prova.nome, 12, 16);
+  doc.setTextColor(28, 42, 62); doc.setFontSize(12);
+  doc.text('Aluno: ' + (aluno ? aluno.nome : '______________________________________'), 12, 40);
+  doc.text('Série/Turma: ' + (aluno ? aluno.serie + ' ' + aluno.turma : '______________'), 12, 48);
+  doc.setFontSize(9);
+  doc.text('Preencha totalmente a bolinha com caneta azul ou preta escura. Uma resposta por questão.', 12, 56);
+  const letras = LETRAS.slice(0, prova.alternativas || 5);
+  const porColuna = 25;
+  doc.setFontSize(11);
+  for (let i = 0; i < prova.gabarito.length; i++) {
+    const col = Math.floor(i / porColuna);
+    const linha = i % porColuna;
+    const x = 14 + col * 66;
+    const y = 70 + linha * 8.5;
+    doc.text(String(i + 1).padStart(2, '0'), x, y);
+    letras.forEach(function(l, k) {
+      const cx = x + 12 + k * 10;
+      doc.circle(cx, y - 1.3, 2.6);
+      doc.setFontSize(7);
+      doc.text(l, cx - 1, y - 0.6);
+      doc.setFontSize(11);
+    });
+  }
+}
+
+function gerarFolhasPDF() {
+  const provaId = document.getElementById('pdfProva').value;
+  const prova = db.provas.find(function(p){ return p.id === provaId; });
+  const serie = document.getElementById('pdfSerie').value;
+  const turma = document.getElementById('pdfTurma').value;
+  if (!prova || !serie || !turma) { alert('Escolha prova, série e turma.'); return; }
+  const alunos = alunosDaTurma(serie, turma);
+  if (!alunos.length) { alert('Não há alunos nessa turma.'); return; }
+  const doc = new window.jspdf.jsPDF();
+  alunos.forEach(function(a, i) {
+    if (i > 0) doc.addPage();
+    desenharFolha(doc, prova, a);
+  });
+  doc.save('folhas-' + prova.nome + '-' + serie + '-' + turma + '.pdf');
+}
+
+function gerarFolhaEmBranco() {
+  const provaId = document.getElementById('pdfProva').value;
+  const prova = db.provas.find(function(p){ return p.id === provaId; });
+  if (!prova) { alert('Escolha uma prova.'); return; }
+  const doc = new window.jspdf.jsPDF();
+  desenharFolha(doc, prova, null);
+  doc.save('folha-em-branco-' + prova.nome + '.pdf');
+}
+
+// ---------- Atualizar tudo e iniciar ----------
+function atualizarTudo() {
+  mostrarAlunos();
+  mostrarProvas();
+  atualizarSeletores();
+  atualizarCorrecao();
+  mostrarResultados();
+  atualizarPainel();
+}
+
+(function iniciar() {
+  const email = sessionStorage.getItem('correcaoProUser');
+  if (email) {
+    const u = db.usuarios.find(function(x){ return x.email === email; });
+    if (u) { usuarioAtual = u; abrirSistema(); }
+  }
+})();
+</script>
+</body>
+</html>
